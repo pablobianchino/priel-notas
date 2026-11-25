@@ -7,6 +7,7 @@
     
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0f1115">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192x192.png">
     <link rel="apple-touch-icon" href="/icon-192x192.png">
 
     <!-- CSS compilado (ver tools/build-css.md). Reemplaza al CDN de Tailwind -->
@@ -228,7 +229,7 @@
             <!-- Renderizado dinámico -->
         </nav>
         
-        <div id="app-version-badge" class="px-4 pb-2 text-[10px] text-center font-mono text-slate-500">v3.6</div>
+        <div id="app-version-badge" class="px-4 pb-2 text-[10px] text-center font-mono text-slate-500">v3.7</div>
         <div class="p-4 border-t border-slate-800">
             <button onclick="logout()" class="w-full text-slate-400 hover:text-slate-200 text-sm font-medium flex items-center gap-2 px-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg> Cerrar Sesión
@@ -269,7 +270,7 @@
     </main>
 
     <script>
-        const CURRENT_VERSION = 'v3.6';
+        const CURRENT_VERSION = 'v3.7';
         const supabaseUrl = 'https://uzqkdeijzqyruqscyivb.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6cWtkZWlqenF5cnVxc2N5aXZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MjA1NjMsImV4cCI6MjA5MjA5NjU2M30.YbjZy5tz6TNStXl9-OMscv4Ay64A5_xrFf_pZiNBaP4';
         const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
