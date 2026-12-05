@@ -61,6 +61,7 @@
         .pend-texto:focus { border-color: #334155; background: #0f1115; }
         .pend-sec-nombre { background: transparent; outline: none; font-weight: 700; font-size: 0.8rem; letter-spacing: .06em; text-transform: uppercase; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; min-width: 0; flex: 1; font-family: inherit; }
         .pend-sec-nombre:focus { border-color: #334155; background: #0f1115; }
+        .pend-nuevo { resize: none; overflow: hidden; line-height: 1.35rem; font-family: inherit; }
         .pend-ghost { opacity: .4; background: #1e293b; border-radius: 8px; }
         .pend-item .pend-acciones { opacity: 1; }
         @media (hover: hover) { .pend-item .pend-acciones { opacity: 0; } .pend-item:hover .pend-acciones, .pend-item:focus-within .pend-acciones { opacity: 1; } }
@@ -167,43 +168,17 @@
             </div>
             <div class="p-5 bg-[#1a1d24]"><div id="edit-editor-container" class="text-slate-200"></div></div>
             <div class="p-4 border-t border-slate-700 flex justify-end items-center gap-4 bg-[#15181e]">
+                <button onclick="compartirEdicion(event)" class="btn-compartir mr-auto px-3 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">📤 Compartir</button>
                 <button onclick="intentarCerrarModalEdicion()" class="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">Cancelar</button>
                 <button id="btn-guardar-edicion" onclick="guardarEdicion()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors shadow-md">Guardar Cambios</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL PENDIENTES (CHECKLIST POR PRIORIDAD) -->
-    <div id="modal-pendientes" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-2 sm:p-4">
-        <div class="bg-[#1a1d24] rounded-xl border border-slate-700 shadow-2xl w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden">
-            <div class="p-4 border-b border-slate-700 bg-[#15181e] flex flex-col gap-3 shrink-0">
-                <div class="flex justify-between items-center gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <svg class="w-5 h-5 text-blue-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M16 3a1 1 0 01.707 1.707L16 5.414V10l2.707 2.707A1 1 0 0118 14.414h-5V21a1 1 0 01-2 0v-6.586H6a1 1 0 01-.707-1.707L8 10V5.414l-.707-.707A1 1 0 018 3h8z"/></svg>
-                        <h3 class="text-lg font-bold text-slate-100 truncate">Pendientes</h3>
-                        <span id="pend-progreso" class="text-xs text-slate-400 font-mono shrink-0"></span>
-                    </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                        <span id="pend-estado" class="text-[11px] text-slate-500 font-mono"></span>
-                        <button onclick="cerrarPendientes()" class="text-slate-400 hover:text-red-400 transition-colors" title="Cerrar">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                        </button>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-                    <label class="flex items-center gap-2 text-slate-400 cursor-pointer select-none">
-                        <input type="checkbox" id="pend-ocultar" onchange="toggleOcultarHechas(this.checked)" class="accent-blue-500"> Ocultar completadas
-                    </label>
-                    <button onclick="limpiarCompletadas()" class="text-slate-400 hover:text-red-400 transition-colors">Borrar completadas</button>
-                </div>
-            </div>
-            <div id="pend-secciones" class="flex-1 overflow-y-auto p-4 flex flex-col gap-5"></div>
-            <div class="p-3 border-t border-slate-700 bg-[#15181e] shrink-0">
-                <button onclick="agregarSeccionPend()" class="text-sm text-slate-400 hover:text-white transition-colors flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nueva sección
-                </button>
-            </div>
-        </div>
+    <!-- MENÚ COMPARTIR (copiar / WhatsApp) -->
+    <div id="menu-compartir" class="hidden fixed z-[90] bg-[#1a1d24] border border-slate-700 rounded-lg shadow-xl w-52 py-1">
+        <button onclick="ejecutarCompartir('copiar')" class="w-full text-left px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">📋 Copiar texto</button>
+        <button onclick="ejecutarCompartir('ws')" class="w-full text-left px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">💬 Enviar por WhatsApp</button>
     </div>
 
     <!-- OVERLAY MÓVIL PARA SIDEBAR -->
@@ -229,7 +204,7 @@
             <!-- Renderizado dinámico -->
         </nav>
         
-        <div id="app-version-badge" class="px-4 pb-2 text-[10px] text-center font-mono text-slate-500">v3.7</div>
+        <div id="app-version-badge" class="px-4 pb-2 text-[10px] text-center font-mono text-slate-500">v3.8</div>
         <div class="p-4 border-t border-slate-800">
             <button onclick="logout()" class="w-full text-slate-400 hover:text-slate-200 text-sm font-medium flex items-center gap-2 px-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg> Cerrar Sesión
@@ -254,23 +229,47 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-4 md:p-6" id="main-scroll-area">
-            <div class="flex items-center justify-between mb-4">
-                <h2 id="titulo-vista" class="text-2xl font-bold text-slate-100 uppercase tracking-wide">Inbox</h2>
-                <span id="contador-vista" class="text-sm font-medium text-slate-400">0 notas</span>
+            <!-- PANTALLA DE INICIO: PENDIENTES -->
+            <div id="vista-pendientes" class="hidden max-w-2xl mx-auto pb-20">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-2xl font-bold text-slate-100 uppercase tracking-wide">Pendientes</h2>
+                    <span id="pend-progreso" class="text-sm font-medium text-slate-400"></span>
+                </div>
+                <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3"><div id="pend-barra" class="h-full bg-blue-500 transition-all" style="width:0%"></div></div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs mb-4">
+                    <label class="flex items-center gap-2 text-slate-400 cursor-pointer select-none">
+                        <input type="checkbox" id="pend-ocultar" onchange="toggleOcultarHechas(this.checked)" class="accent-blue-500"> Ocultar completadas
+                    </label>
+                    <button onclick="limpiarCompletadas()" class="text-slate-400 hover:text-red-400 transition-colors">Borrar completadas</button>
+                    <span id="pend-estado" class="text-[11px] text-slate-500 font-mono"></span>
+                    <div class="ml-auto flex items-center gap-2">
+                        <button onclick="copiarTexto(textoPendientesWs())" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg transition-colors">📋 Copiar</button>
+                        <button onclick="enviarWhatsApp(textoPendientesWs())" class="bg-green-700 hover:bg-green-600 text-white px-3 py-1.5 rounded-lg transition-colors">💬 WhatsApp</button>
+                    </div>
+                </div>
+                <div id="pend-secciones" class="flex flex-col gap-4"></div>
+                <button onclick="agregarSeccionPend()" class="mt-4 text-sm text-slate-400 hover:text-white transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nueva sección
+                </button>
             </div>
 
-            <!-- NOTA FIJA: PENDIENTES -->
-            <div id="pendientes-fijo" class="hidden mb-3"></div>
+            <!-- LISTADO DE NOTAS (Inbox / carpetas / búsqueda) -->
+            <div id="vista-notas">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 id="titulo-vista" class="text-2xl font-bold text-slate-100 uppercase tracking-wide">Inbox</h2>
+                    <span id="contador-vista" class="text-sm font-medium text-slate-400">0 notas</span>
+                </div>
 
-            <!-- LISTA DE NOTAS VERTICAL ESTILO GMAIL -->
-            <div id="grid-notas" class="flex flex-col gap-1.5 pb-20">
-                <!-- Se inyectan dinámicamente -->
+                <!-- LISTA DE NOTAS VERTICAL ESTILO GMAIL -->
+                <div id="grid-notas" class="flex flex-col gap-1.5 pb-20">
+                    <!-- Se inyectan dinámicamente -->
+                </div>
             </div>
         </div>
     </main>
 
     <script>
-        const CURRENT_VERSION = 'v3.7';
+        const CURRENT_VERSION = 'v3.8';
         const supabaseUrl = 'https://uzqkdeijzqyruqscyivb.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6cWtkZWlqenF5cnVxc2N5aXZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MjA1NjMsImV4cCI6MjA5MjA5NjU2M30.YbjZy5tz6TNStXl9-OMscv4Ay64A5_xrFf_pZiNBaP4';
         const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
@@ -279,7 +278,8 @@
         let etiquetasBD = []; 
         let user = null;
         let idNotaEditando = null;
-        let vistaActual = 'inbox';
+        const VISTA_PEND = '__pendientes';   // pantalla de inicio
+        let vistaActual = VISTA_PEND;
         
         let timerAutoGuardado = null;
         let estadoUltimoGuardado = '';
@@ -397,9 +397,9 @@
 
         async function logout() {
             detenerRealtime();
-            try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem('pend_dirty'); } catch (e) {}
+            try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem('pend_dirty'); localStorage.removeItem('pend_borradores'); } catch (e) {}
             await supabaseClient.auth.signOut();
-            user = null; notas = []; etiquetasBD = []; pendientes = null; vistaActual = 'inbox';
+            user = null; notas = []; etiquetasBD = []; pendientes = null; vistaActual = VISTA_PEND; borradores = {};
             document.getElementById('main-app').classList.add('hidden');
             document.getElementById('main-app').classList.remove('flex');
             document.getElementById('auth-screen').classList.remove('hidden');
@@ -500,8 +500,7 @@
             const d = parsePend(texto);
             if (!d) return;
             pendientes.data = d;
-            const modal = document.getElementById('modal-pendientes');
-            if (!modal.classList.contains('hidden') && !modal.contains(document.activeElement)) renderizarPendientesModal();
+            if (vistaActual === VISTA_PEND) mostrarPendientes(false);
         }
 
         function programarRenderRT() {
@@ -509,7 +508,7 @@
             timerRenderRT = setTimeout(() => {
                 // No redibujar la lista en medio de un arrastre
                 if (document.querySelector('.sortable-chosen, .sortable-drag')) { programarRenderRT(); return; }
-                if (vistaActual !== 'inbox' && !etiquetasBD.some(e => e.nombre === vistaActual)) vistaActual = 'inbox';
+                if (vistaActual !== 'inbox' && vistaActual !== VISTA_PEND && !etiquetasBD.some(e => e.nombre === vistaActual)) vistaActual = 'inbox';
                 renderizarSidebar(); renderizarNotas(); guardarCacheLocal();
             }, 300);
         }
@@ -543,6 +542,8 @@
             document.getElementById('buscador').value = '';
             renderizarSidebar();
             renderizarNotas();
+            document.getElementById('main-scroll-area').scrollTop = 0;
+            if (nombre === VISTA_PEND) refrescarPendientes();
         }
 
         // --- GESTIÓN DE CARPETAS ---
@@ -551,6 +552,13 @@
             let notasInbox = notas.filter(n => n.tablero === 'inbox' && !esPendientes(n)).length;
             
             let html = `
+                <div role="button" onclick="cambiarVista(VISTA_PEND)" class="flex items-center justify-between px-3 py-2 rounded-lg transition-colors border border-transparent cursor-pointer ${vistaActual === VISTA_PEND ? 'nav-item-active' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'}">
+                    <div class="flex items-center gap-3 pointer-events-none">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                        <span class="font-semibold text-sm">Pendientes</span>
+                    </div>
+                    <span id="badge-pend" class="bg-slate-700 text-slate-200 text-[10px] font-bold px-2 py-0.5 rounded-full pointer-events-none ${porHacer() ? '' : 'hidden'}">${porHacer()}</span>
+                </div>
                 <div role="button" onclick="cambiarVista('inbox')" ondragover="dragOverCarpeta(event)" ondragleave="dragLeaveCarpeta(event)" ondrop="dropNotaManual(event, 'inbox')" class="flex items-center justify-between px-3 py-2 rounded-lg transition-colors border border-transparent cursor-pointer ${vistaActual === 'inbox' ? 'nav-item-active' : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'}">
                     <div class="flex items-center gap-3 pointer-events-none">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
@@ -652,7 +660,7 @@
         async function guardarCarpetaBD() {
             const nuevoNombre = document.getElementById('input-nombre-carpeta').value.trim();
             if (!nuevoNombre) return;
-            if (nuevoNombre.toLowerCase() === 'inbox') { alert("\"Inbox\" es un nombre reservado."); return; }
+            if (['inbox', VISTA_PEND].includes(nuevoNombre.toLowerCase())) { alert("Ese nombre está reservado."); return; }
             if (modoCarpetaActual === 'renombrar' && nuevoNombre.toLowerCase() !== (carpetaActivaMenu || '').toLowerCase()
                 && etiquetasBD.some(e => e.nombre.toLowerCase() === nuevoNombre.toLowerCase())) { alert("Ya existe una carpeta con ese nombre."); return; }
 
@@ -734,7 +742,11 @@
             const term = document.getElementById('buscador').value.toLowerCase();
             const tempDiv = document.createElement('div');
             
-            renderizarPendientesCard(term);
+            // Pantalla de inicio (Pendientes) vs. listado de notas
+            const enPend = vistaActual === VISTA_PEND && !term;
+            document.getElementById('vista-pendientes').classList.toggle('hidden', !enPend);
+            document.getElementById('vista-notas').classList.toggle('hidden', enPend);
+            if (enPend) { mostrarPendientes(false); return; }
 
             let filtradas = notas.filter(n => n.tablero === vistaActual && !esPendientes(n));
 
@@ -793,6 +805,7 @@
                             <button onclick="toggleNotaContenido('${nota.id}')" class="p-1.5 text-slate-400 hover:text-white rounded transition-colors" title="Expandir/Colapsar">
                                 <svg id="chevron-${nota.id}" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             </button>
+                            <button onclick="compartirNota(event, '${nota.id}')" class="btn-compartir p-1.5 text-slate-400 hover:text-green-400 rounded transition-colors" title="Copiar / enviar por WhatsApp"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg></button>
                             ${btnAccion}
                             <button onclick="eliminarNota('${nota.id}', event)" class="p-1.5 text-slate-400 hover:text-red-400 rounded transition-colors" title="Eliminar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
                         </div>
@@ -882,7 +895,7 @@
         // --- EDICIÓN (CON BLOQUEO ANTI-DUPLICACIÓN) ---
         function abrirModalCrear() {
             document.getElementById('modal-crear').classList.remove('hidden');
-            document.getElementById('tablero-crear').value = vistaActual === 'inbox' ? 'inbox' : vistaActual;
+            document.getElementById('tablero-crear').value = (vistaActual === 'inbox' || vistaActual === VISTA_PEND) ? 'inbox' : vistaActual;
             setTimeout(() => quill.focus(), 100);
         }
         function cerrarModalCrear() {
@@ -1108,49 +1121,28 @@
             return { total, hechos };
         }
 
-        function renderizarPendientesCard(term) {
-            const el = document.getElementById('pendientes-fijo');
-            if (!pendientes || vistaActual !== 'inbox' || term) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+        function porHacer() {
+            if (!pendientes) return 0;
             const { total, hechos } = contarPend();
-            const pct = total ? Math.round(hechos * 100 / total) : 0;
-            // Primera sección con tareas pendientes: se muestra completa y se puede tildar desde acá
-            const secs = pendientes.data.secciones;
-            const principal = secs.find(s => s.items.some(i => !i.hecho)) || null;
-            const otras = secs.filter(s => s !== principal && s.items.length);
-            const itemsPrincipal = principal ? principal.items : [];
-            const resumenOtras = otras.map(s => `${esc(s.nombre)} <span class="font-mono">${s.items.filter(i => i.hecho).length}/${s.items.length}</span>`).join(' · ');
-            el.innerHTML = `
-                <div onclick="abrirPendientes()" class="cursor-pointer bg-[#1a1d24] border border-blue-500/40 hover:border-blue-400 rounded-xl p-3 sm:p-4 shadow-sm transition-colors">
-                    <div class="flex items-center gap-3">
-                        <svg class="w-4 h-4 text-blue-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M16 3a1 1 0 01.707 1.707L16 5.414V10l2.707 2.707A1 1 0 0118 14.414h-5V21a1 1 0 01-2 0v-6.586H6a1 1 0 01-.707-1.707L8 10V5.414l-.707-.707A1 1 0 018 3h8z"/></svg>
-                        <span class="font-bold text-slate-100">Pendientes</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border bg-blue-900/50 text-blue-300 border-blue-700/50">FIJA</span>
-                        <span class="ml-auto text-xs font-mono text-slate-400">${hechos}/${total}</span>
-                    </div>
-                    <div class="h-1.5 bg-slate-800 rounded-full mt-3 overflow-hidden"><div class="h-full bg-blue-500 transition-all" style="width:${pct}%"></div></div>
-                    ${principal ? `
-                        <p class="mt-3 mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">${esc(principal.nombre)}</p>
-                        <ul class="space-y-0.5">${itemsPrincipal.map(i => `
-                            <li class="flex items-start gap-2 py-0.5 rounded hover:bg-slate-800/50" data-card-item="${i.id}" onclick="tildarDesdeCard(event, '${i.id}')">
-                                <span class="pend-check-mini mt-0.5 w-4 h-4 rounded border-2 shrink-0 flex items-center justify-center ${i.hecho ? 'bg-blue-500 border-blue-500' : 'border-slate-600'}">${i.hecho ? '<svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}</span>
-                                <span class="text-sm ${i.hecho ? 'line-through text-slate-500' : 'text-slate-300'}">${esc(i.texto)}</span>
-                            </li>`).join('')}</ul>
-                        ${resumenOtras ? `<p class="mt-3 text-xs text-slate-500">${resumenOtras}</p>` : ''}
-                    ` : `<p class="mt-3 text-sm text-green-400">¡Todo completado! 🎉</p>`}
-                </div>`;
-            el.classList.remove('hidden');
+            return total - hechos;
+        }
+        function actualizarBadgePend() {
+            const b = document.getElementById('badge-pend');
+            if (!b) return;
+            const n = porHacer();
+            b.innerText = n; b.classList.toggle('hidden', !n);
         }
 
-        // Tilda/destilda una tarea directo desde la tarjeta del Inbox (sin abrir el modal)
-        function tildarDesdeCard(e, id) {
-            e.stopPropagation();
-            if (!pendientes) return;
-            for (const s of pendientes.data.secciones) {
-                const it = s.items.find(x => x.id === id);
-                if (it) { it.hecho = !it.hecho; break; }
+        // Dibuja la pantalla de Pendientes. Sin "forzar" no redibuja mientras se está escribiendo.
+        function mostrarPendientes(forzar) {
+            const cont = document.getElementById('pend-secciones');
+            if (!pendientes) {
+                cont.innerHTML = '<p class="text-sm text-slate-400">No se pudieron cargar los pendientes. Revisá tu conexión.</p>';
+                return;
             }
-            programarGuardadoPend();
-            renderizarPendientesCard('');
+            const a = document.activeElement;
+            if (!forzar && a && cont.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName)) return;
+            renderizarPendientes();
         }
 
         function estadoPend(txt) { const e = document.getElementById('pend-estado'); if (e) e.innerText = txt; }
@@ -1175,49 +1167,49 @@
             if (!pendSucio) { estadoPend('Guardado'); try { localStorage.removeItem('pend_dirty'); } catch (e) {} guardarCacheLocal(); }
         }
 
-        async function abrirPendientes() {
-            if (!pendientes) return;
-            if (!pendSucio) { // traer la versión más reciente (por si se editó desde otro dispositivo)
-                const { data, error } = await supabaseClient.from('notas').select('texto').eq('id', pendientes.id).single();
-                if (!error && data) { const d = parsePend(data.texto); if (d) pendientes.data = d; }
-            }
-            document.getElementById('pend-ocultar').checked = ocultarHechas;
-            estadoPend('');
-            document.getElementById('modal-pendientes').classList.remove('hidden');
-            renderizarPendientesModal(); // después de mostrar el modal, para medir bien la altura de los textos
-        }
-
-        async function cerrarPendientes() {
-            document.getElementById('modal-pendientes').classList.add('hidden');
-            await guardarPendientes();
-            renderizarPendientesCard(document.getElementById('buscador').value.toLowerCase());
+        // Trae la versión más reciente (por si se editó desde otro dispositivo)
+        async function refrescarPendientes() {
+            if (!pendientes || pendSucio) return;
+            const { data, error } = await supabaseClient.from('notas').select('texto').eq('id', pendientes.id).single();
+            if (!error && data) aplicarPendRemoto(data.texto);
         }
 
         function toggleOcultarHechas(v) {
             ocultarHechas = v;
             try { localStorage.setItem('pend_ocultar_hechas', v ? '1' : '0'); } catch (e) {}
-            renderizarPendientesModal();
+            renderizarPendientes();
         }
 
         function autoResizeTA(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
 
-        function renderizarPendientesModal() {
+        // Texto escrito en "Agregar tarea" que todavía no se agregó (no se pierde al redibujar o actualizar)
+        let borradores = {};
+        try { borradores = JSON.parse(localStorage.getItem('pend_borradores')) || {}; } catch (e) {}
+        function guardarBorradores() { try { localStorage.setItem('pend_borradores', JSON.stringify(borradores)); } catch (e) {} }
+
+        function renderizarPendientes() {
             const cont = document.getElementById('pend-secciones');
-            const scrollPrev = cont.scrollTop;
+            const area = document.getElementById('main-scroll-area');
+            const scrollPrev = area.scrollTop;
             sortablesPend.forEach(s => s.destroy()); sortablesPend = [];
             const { total, hechos } = contarPend();
             document.getElementById('pend-progreso').innerText = `${hechos}/${total} completadas`;
+            document.getElementById('pend-barra').style.width = (total ? Math.round(hechos * 100 / total) : 0) + '%';
+            document.getElementById('pend-ocultar').checked = ocultarHechas;
+            actualizarBadgePend();
 
             cont.innerHTML = pendientes.data.secciones.map((sec, si) => {
                 const col = COLORES_SECCION[si % COLORES_SECCION.length];
                 const hs = sec.items.filter(i => i.hecho).length;
                 const visibles = sec.items.filter(i => !(ocultarHechas && i.hecho));
+                const borrador = borradores[sec.id] || '';
                 return `
-                <section data-sec="${sec.id}">
+                <section data-sec="${sec.id}" class="bg-[#1a1d24] border border-slate-700/60 rounded-xl p-3">
                     <div class="flex items-center gap-2 mb-2 border-b border-slate-700/60 pb-1.5">
                         <span class="w-2.5 h-2.5 rounded-full shrink-0 ${col.punto}"></span>
                         <input class="pend-sec-nombre ${col.texto}" data-act="sec-nombre" value="${esc(sec.nombre)}" maxlength="60">
                         <span class="text-xs font-mono text-slate-500 shrink-0">${hs}/${sec.items.length}</span>
+                        <button data-act="sec-share" class="btn-compartir text-slate-500 hover:text-green-400 p-1 shrink-0" title="Copiar / enviar sección"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg></button>
                         <button data-act="sec-del" class="text-slate-600 hover:text-red-400 p-1 shrink-0" title="Eliminar sección"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
                     </div>
                     <div class="pend-items flex flex-col gap-1">
@@ -1225,25 +1217,26 @@
                         <div class="pend-item group flex items-start gap-2 py-0.5 rounded ${it.hecho ? 'hecho' : ''}" data-item="${it.id}">
                             <span class="pend-handle cursor-grab text-slate-600 hover:text-slate-400 pt-0.5 shrink-0" title="Arrastrar"><svg class="w-4 h-5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24"><path d="M9 5a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm10-14a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0z"></path></svg></span>
                             <button data-act="toggle" class="pend-check" aria-label="Marcar como realizada"><svg class="w-3.5 h-3.5 text-white pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></button>
-                            <textarea class="pend-texto" rows="1" data-act="texto" maxlength="500">${esc(it.texto)}</textarea>
+                            <textarea class="pend-texto" rows="1" data-act="texto" maxlength="2000">${esc(it.texto)}</textarea>
                             <button data-act="item-del" class="pend-acciones text-slate-600 hover:text-red-400 p-0.5 shrink-0" title="Eliminar"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
                         </div>`).join('')}
                     </div>
-                    <form data-act="nuevo-form" autocomplete="off" class="flex items-center gap-2 mt-2 pl-6">
-                        <button type="submit" aria-label="Agregar tarea" class="text-slate-400 hover:text-white text-lg leading-none w-6 h-6 flex items-center justify-center shrink-0">+</button>
-                        <input data-act="nuevo" enterkeyhint="done" placeholder="Agregar tarea…" maxlength="500" class="flex-1 bg-transparent text-sm text-slate-300 placeholder-slate-600 outline-none border-b border-transparent focus:border-slate-600 py-1">
+                    <form data-act="nuevo-form" autocomplete="off" class="flex items-start gap-2 mt-2 pl-6">
+                        <button type="submit" aria-label="Agregar tarea" class="text-slate-400 hover:text-white text-lg leading-none w-6 h-6 flex items-center justify-center shrink-0 mt-0.5">+</button>
+                        <textarea data-act="nuevo" rows="1" placeholder="Agregar tarea…" maxlength="2000" class="pend-nuevo flex-1 min-w-0 bg-transparent text-sm text-slate-300 placeholder-slate-600 outline-none border-b border-transparent focus:border-slate-600 py-1">${esc(borrador)}</textarea>
+                        <button type="submit" data-role="agregar" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg shrink-0 ${borrador.trim() ? '' : 'hidden'}">Agregar</button>
                     </form>
                 </section>`;
             }).join('');
 
-            cont.querySelectorAll('textarea.pend-texto').forEach(autoResizeTA);
+            cont.querySelectorAll('textarea').forEach(autoResizeTA);
             cont.querySelectorAll('.pend-items').forEach(lista => {
                 sortablesPend.push(new Sortable(lista, {
                     group: 'pend', animation: 150, handle: '.pend-handle', delay: 100, delayOnTouchOnly: true,
                     ghostClass: 'pend-ghost', onEnd: reconstruirPendDesdeDOM
                 }));
             });
-            cont.scrollTop = scrollPrev;
+            area.scrollTop = scrollPrev;
         }
 
         // Reconstruye el orden/sección de las tareas a partir del DOM tras arrastrar.
@@ -1259,7 +1252,7 @@
                 s.items = nuevos.concat(ocultas[s.id]);
             });
             programarGuardadoPend();
-            renderizarPendientesModal();
+            renderizarPendientes();
         }
 
         function buscarItemPend(itemEl) {
@@ -1274,8 +1267,9 @@
             const sec = pendientes.data.secciones.find(s => s.id === secEl.dataset.sec);
             if (!sec) return;
             sec.items.push(item(texto));
+            delete borradores[sec.id]; guardarBorradores();
             programarGuardadoPend();
-            renderizarPendientesModal();
+            renderizarPendientes();
             const nuevo = document.querySelector(`#pend-secciones [data-sec="${sec.id}"] [data-act="nuevo"]`);
             if (nuevo) nuevo.focus(); // seguir escribiendo tareas seguidas
         }
@@ -1284,7 +1278,7 @@
             const sec = { id: nuevoId(), nombre: 'Nueva sección', items: [] };
             pendientes.data.secciones.push(sec);
             programarGuardadoPend();
-            renderizarPendientesModal();
+            renderizarPendientes();
             const inp = document.querySelector(`#pend-secciones [data-sec="${sec.id}"] [data-act="sec-nombre"]`);
             if (inp) { inp.scrollIntoView({ block: 'center' }); inp.focus(); inp.select(); }
         }
@@ -1295,7 +1289,7 @@
             if (!confirm(`¿Borrar las ${hechos} tareas completadas? No se puede deshacer.`)) return;
             pendientes.data.secciones.forEach(s => s.items = s.items.filter(i => !i.hecho));
             programarGuardadoPend();
-            renderizarPendientesModal();
+            renderizarPendientes();
         }
 
         (function initEventosPendientes() {
@@ -1306,10 +1300,13 @@
                 const act = btn.dataset.act;
                 if (act === 'toggle') {
                     const r = buscarItemPend(btn.closest('[data-item]'));
-                    if (r) { r.it.hecho = !r.it.hecho; programarGuardadoPend(); renderizarPendientesModal(); }
+                    if (r) { r.it.hecho = !r.it.hecho; programarGuardadoPend(); renderizarPendientes(); }
                 } else if (act === 'item-del') {
                     const r = buscarItemPend(btn.closest('[data-item]'));
-                    if (r) { r.sec.items = r.sec.items.filter(i => i !== r.it); programarGuardadoPend(); renderizarPendientesModal(); }
+                    if (r) { r.sec.items = r.sec.items.filter(i => i !== r.it); programarGuardadoPend(); renderizarPendientes(); }
+                } else if (act === 'sec-share') {
+                    const sec = pendientes.data.secciones.find(s => s.id === btn.closest('[data-sec]').dataset.sec);
+                    if (sec) abrirMenuCompartir(btn, seccionAWs(sec));
                 } else if (act === 'sec-del') {
                     const secEl = btn.closest('[data-sec]');
                     const idx = pendientes.data.secciones.findIndex(s => s.id === secEl.dataset.sec);
@@ -1317,7 +1314,7 @@
                     const s = pendientes.data.secciones[idx];
                     if (s.items.length && !confirm(`¿Eliminar la sección "${s.nombre}" y sus ${s.items.length} tareas?`)) return;
                     pendientes.data.secciones.splice(idx, 1);
-                    programarGuardadoPend(); renderizarPendientesModal();
+                    programarGuardadoPend(); renderizarPendientes();
                 }
             });
             cont.addEventListener('input', (e) => {
@@ -1326,6 +1323,10 @@
                     autoResizeTA(e.target);
                     const r = buscarItemPend(e.target.closest('[data-item]'));
                     if (r) { r.it.texto = e.target.value; programarGuardadoPend(); }
+                } else if (e.target.dataset.act === 'nuevo') {
+                    autoResizeTA(e.target);
+                    borradores[e.target.closest('[data-sec]').dataset.sec] = e.target.value; guardarBorradores();
+                    e.target.closest('form').querySelector('[data-role="agregar"]').classList.toggle('hidden', !e.target.value.trim());
                 } else if (e.target.dataset.act === 'sec-nombre') {
                     const s = pendientes.data.secciones.find(x => x.id === e.target.closest('[data-sec]').dataset.sec);
                     if (s) { s.nombre = e.target.value; programarGuardadoPend(); }
@@ -1333,12 +1334,11 @@
             });
             cont.addEventListener('keydown', (e) => {
                 const act = e.target.dataset && e.target.dataset.act;
-                // (Agregar tarea se resuelve con el evento "submit" del formulario, que funciona también con teclados de celular)
-                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-                    if (act === 'texto' || act === 'sec-nombre') { e.preventDefault(); e.target.blur(); }
-                }
+                // Enter hace salto de línea en las tareas. Para agregar: botón "+" / "Agregar" (o Ctrl+Enter en la compu)
+                if (act === 'nuevo' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.target.closest('form').requestSubmit(); return; }
+                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && act === 'sec-nombre') { e.preventDefault(); e.target.blur(); }
             });
-            // Agregar tarea: Enter, botón "Listo" del teclado o tocar el "+"
+            // Agregar tarea: botón "+" / "Agregar"
             cont.addEventListener('submit', (e) => {
                 e.preventDefault();
                 if (!pendientes) return;
@@ -1347,13 +1347,125 @@
                 if (!inp.value.trim()) { inp.focus(); return; } // "+" con el campo vacío: solo enfoca para escribir
                 agregarItemPend(form.closest('[data-sec]'), inp.value);
             });
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !document.getElementById('modal-pendientes').classList.contains('hidden')) cerrarPendientes();
-            });
+            window.addEventListener('resize', () => cont.querySelectorAll('textarea').forEach(autoResizeTA));
             // Guardar al ocultar/cerrar la pestaña
             document.addEventListener('visibilitychange', () => { if (document.hidden) guardarPendientes(); });
             window.addEventListener('pagehide', () => { guardarPendientes(); });
         })();
+
+        // =====================================================================
+        // COPIAR Y ENVIAR CON FORMATO DE WHATSAPP
+        // *negrita*  _cursiva_  ~tachado~  • viñetas  1. numeradas
+        // =====================================================================
+        function envolverWs(texto, marca) {
+            // WhatsApp solo aplica el formato por línea y sin espacios pegados por dentro
+            return texto.split('\n').map(l => {
+                const m = l.match(/^(\s*)(.*?)(\s*)$/);
+                return m[2] ? m[1] + marca + m[2] + marca + m[3] : l;
+            }).join('\n');
+        }
+        function nodoAWs(n) {
+            if (n.nodeType === 3) return n.nodeValue.replace(/\u00a0/g, ' ');
+            if (n.nodeType !== 1) return '';
+            const tag = n.tagName;
+            if (tag === 'BR') return '\n';
+            const hijos = () => Array.from(n.childNodes).map(nodoAWs).join('');
+            if (tag === 'UL' || tag === 'OL') {
+                const num = {};
+                return Array.from(n.children).map(li => {
+                    const nivel = Number((li.className.match(/ql-indent-(\d)/) || [])[1] || 0);
+                    let marca = '• ';
+                    if (tag === 'OL') {
+                        num[nivel] = (num[nivel] || 0) + 1;
+                        Object.keys(num).forEach(k => { if (Number(k) > nivel) delete num[k]; });
+                        marca = num[nivel] + '. ';
+                    }
+                    return '  '.repeat(nivel) + marca + Array.from(li.childNodes).map(nodoAWs).join('').replace(/\n+$/, '') + '\n';
+                }).join('');
+            }
+            const t = hijos();
+            if (tag === 'STRONG' || tag === 'B') return envolverWs(t, '*');
+            if (tag === 'EM' || tag === 'I') return envolverWs(t, '_');
+            if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') return envolverWs(t, '~');
+            if (tag === 'BLOCKQUOTE') return t.replace(/\n$/, '').split('\n').map(l => '> ' + l).join('\n') + '\n';
+            if (/^H[1-6]$/.test(tag)) return envolverWs(t.replace(/\n$/, ''), '*') + '\n';
+            if (tag === 'P' || tag === 'DIV') return t.replace(/\n$/, '') + '\n';
+            return t;
+        }
+        function notaAWs(titulo, html) {
+            const cuerpo = nodoAWs(new DOMParser().parseFromString(html || '', 'text/html').body)
+                .replace(/\n{3,}/g, '\n\n').trim();
+            const t = (titulo || '').trim();
+            return (t ? '*' + t + '*\n\n' : '') + cuerpo;
+        }
+        function itemAWs(it) {
+            return it.texto.trim().split('\n').map((l, i) => {
+                const linea = it.hecho ? envolverWs(l, '~') : l;
+                return (i === 0 ? (it.hecho ? '✅ ' : '⬜ ') : '      ') + linea;
+            }).join('\n');
+        }
+        // Respeta "Ocultar completadas": lo que no se ve, no se envía
+        function seccionAWs(sec) {
+            const items = sec.items.filter(i => i.texto.trim() && !(ocultarHechas && i.hecho));
+            return '*' + (sec.nombre.trim() || 'Sección') + '*\n' + (items.length ? items.map(itemAWs).join('\n') : '_Sin tareas_');
+        }
+        function textoPendientesWs() {
+            if (!pendientes) return '';
+            const secs = pendientes.data.secciones.filter(s => s.items.some(i => i.texto.trim() && !(ocultarHechas && i.hecho)));
+            return '*PENDIENTES*\n\n' + secs.map(seccionAWs).join('\n\n');
+        }
+
+        let timerToast = null;
+        function mostrarToast(msg) {
+            const t = document.getElementById('toast-back');
+            t.innerText = msg; t.classList.remove('opacity-0');
+            clearTimeout(timerToast);
+            timerToast = setTimeout(() => t.classList.add('opacity-0'), 2200);
+        }
+        async function copiarTexto(texto) {
+            if (!texto) return;
+            let ok = true;
+            try { await navigator.clipboard.writeText(texto); }
+            catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+                ta.remove();
+            }
+            mostrarToast(ok ? 'Copiado. Pegalo en WhatsApp.' : 'No se pudo copiar');
+        }
+        function enviarWhatsApp(texto) {
+            if (texto) window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+        }
+
+        let textoCompartir = '';
+        function abrirMenuCompartir(boton, texto) {
+            textoCompartir = texto;
+            const menu = document.getElementById('menu-compartir');
+            menu.classList.remove('hidden');
+            const r = boton.getBoundingClientRect();
+            const alto = menu.offsetHeight, ancho = menu.offsetWidth;
+            menu.style.left = Math.max(8, Math.min(r.right - ancho, window.innerWidth - ancho - 8)) + 'px';
+            menu.style.top = (r.bottom + alto + 8 > window.innerHeight ? r.top - alto - 4 : r.bottom + 4) + 'px';
+        }
+        function cerrarMenuCompartir() { document.getElementById('menu-compartir').classList.add('hidden'); }
+        function ejecutarCompartir(modo) {
+            cerrarMenuCompartir();
+            if (modo === 'ws') enviarWhatsApp(textoCompartir); else copiarTexto(textoCompartir);
+        }
+        function compartirNota(e, id) {
+            e.stopPropagation();
+            const nota = notas.find(n => n.id === id);
+            if (nota) abrirMenuCompartir(e.currentTarget, notaAWs(nota.titulo, nota.texto));
+        }
+        function compartirEdicion(e) {
+            abrirMenuCompartir(e.currentTarget, notaAWs(document.getElementById('titulo-editar').value, editQuill.root.innerHTML));
+        }
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#menu-compartir') && !e.target.closest('.btn-compartir')) cerrarMenuCompartir();
+        });
+        document.getElementById('main-scroll-area').addEventListener('scroll', cerrarMenuCompartir);
 
         ['email', 'password'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
 
