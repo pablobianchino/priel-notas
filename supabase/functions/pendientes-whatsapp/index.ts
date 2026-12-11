@@ -53,9 +53,11 @@ async function enviar(forzar: boolean) {
   const url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(env('CALLMEBOT_PHONE')) +
     '&text=' + encodeURIComponent(texto) + '&apikey=' + encodeURIComponent(env('CALLMEBOT_APIKEY'));
   const r = await fetch(url);
-  const respuesta = ((await r.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).match(/(Message queued[^.]*\.|You will receive[^.]*\.|[^.]*(invalid|error|not)[^.]*\.)/i)?.[0]?.trim() ?? '(respuesta sin estado reconocible)';
+  const crudo = await r.text();
+  // Solo el estado: la respuesta de CallMeBot repite el número y el texto del mensaje
+  const respuesta = /Message queued/i.test(crudo) ? 'Message queued' : /apikey is invalid/i.test(crudo) ? 'APIKey inválida' : 'respuesta sin estado reconocible';
   console.log('CallMeBot', r.status, respuesta);
-  return { enviado: r.ok, status: r.status, respuesta, caracteres: texto.length };
+  return { enviado: r.ok && respuesta === 'Message queued', status: r.status, respuesta, caracteres: texto.length };
 }
 
 Deno.serve(async (req) => {
