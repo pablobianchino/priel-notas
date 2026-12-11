@@ -69,6 +69,12 @@ export function esPrioritariaOMedia(nombre) {
 
 export const TITULOS_GRUPO = { personal: '👤 *Pendientes personales', laboral: '💼 *Pendientes laborales' };
 
+// "• primera línea" y cada línea extra con guion, para que se vea que es parte de la tarea
+export function lineaTarea(texto) {
+  const [primera, ...resto] = String(texto || '').split('\n').map(l => l.trim()).filter(Boolean);
+  return ['• ' + (primera || ''), ...resto.map(l => '   - ' + l)].join('\n');
+}
+
 // Un mensaje por grupo ('personal' | 'laboral').
 // Devuelve null si el grupo no tiene tareas prioritarias o medias sin hacer (no se manda nada).
 export function armarMensaje(data, fecha, link, grupo) {
@@ -80,7 +86,7 @@ export function armarMensaje(data, fecha, link, grupo) {
   const cabecera = [
     `${TITULOS_GRUPO[grupo]} – ${fecha.texto}*`,
     `Prioritarias y medias: ${n}` + (resto ? ` · Otras: ${resto}` : ''),
-    '✅ Ver todas y marcar hechas: ' + link
+    '✅ Ver todas: ' + link
   ].join('\n');
 
   // Cuerpo: el título de cada sección se agrega recién cuando entra su primera tarea
@@ -91,7 +97,7 @@ export function armarMensaje(data, fecha, link, grupo) {
     let puesta = false;
     s.items.filter(i => !i.hecho).forEach(i => {
       const lineas = puesta ? [] : ['', `*${String(s.nombre || '').trim()}*`];
-      lineas.push('• ' + String(i.texto || '').trim().split('\n').join('\n   '));
+      lineas.push(lineaTarea(i.texto));
       const extra = lineas.reduce((t, l) => t + l.length + 1, 0);
       if (omitidas || largo + extra > LARGO_MAXIMO - reserva) { omitidas++; return; }
       cuerpo.push(...lineas); largo += extra; puesta = true;
