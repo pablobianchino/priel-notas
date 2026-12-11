@@ -175,6 +175,9 @@
         </div>
     </div>
 
+    <!-- MENÚ MOVER TAREA (a otra sección / tipo) -->
+    <div id="menu-mover" class="hidden fixed z-[90] bg-[#1a1d24] border border-slate-700 rounded-lg shadow-xl w-64 py-1 max-h-[60vh] overflow-y-auto"></div>
+
     <!-- MENÚ COMPARTIR (copiar / WhatsApp) -->
     <div id="menu-compartir" class="hidden fixed z-[90] bg-[#1a1d24] border border-slate-700 rounded-lg shadow-xl w-52 py-1">
         <button onclick="ejecutarCompartir('copiar')" class="w-full text-left px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">📋 Copiar texto</button>
@@ -204,7 +207,7 @@
             <!-- Renderizado dinámico -->
         </nav>
         
-        <div id="app-version-badge" class="px-4 pb-2 text-[10px] text-center font-mono text-slate-500">v3.8</div>
+        <div id="app-version-badge" class="px-4 pb-2 text-[10px] text-center font-mono text-slate-500">v3.9</div>
         <div class="p-4 border-t border-slate-800">
             <button onclick="logout()" class="w-full text-slate-400 hover:text-slate-200 text-sm font-medium flex items-center gap-2 px-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg> Cerrar Sesión
@@ -230,7 +233,7 @@
 
         <div class="flex-1 overflow-y-auto p-4 md:p-6" id="main-scroll-area">
             <!-- PANTALLA DE INICIO: PENDIENTES -->
-            <div id="vista-pendientes" class="hidden max-w-2xl mx-auto pb-20">
+            <div id="vista-pendientes" class="hidden max-w-6xl mx-auto pb-20">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-2xl font-bold text-slate-100 uppercase tracking-wide">Pendientes</h2>
                     <span id="pend-progreso" class="text-sm font-medium text-slate-400"></span>
@@ -242,15 +245,13 @@
                     </label>
                     <button onclick="limpiarCompletadas()" class="text-slate-400 hover:text-red-400 transition-colors">Borrar completadas</button>
                     <span id="pend-estado" class="text-[11px] text-slate-500 font-mono"></span>
-                    <div class="ml-auto flex items-center gap-2">
-                        <button onclick="copiarTexto(textoPendientesWs())" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg transition-colors">📋 Copiar</button>
-                        <button onclick="enviarWhatsApp(textoPendientesWs())" class="bg-green-700 hover:bg-green-600 text-white px-3 py-1.5 rounded-lg transition-colors">💬 WhatsApp</button>
-                    </div>
                 </div>
-                <div id="pend-secciones" class="flex flex-col gap-4"></div>
-                <button onclick="agregarSeccionPend()" class="mt-4 text-sm text-slate-400 hover:text-white transition-colors flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nueva sección
-                </button>
+                <!-- Celular: pestañas para elegir columna (en pantallas grandes se ven las dos) -->
+                <div id="pend-tabs" class="lg:hidden flex gap-1 bg-[#1a1d24] border border-slate-700/60 rounded-xl p-1 mb-4">
+                    <button data-tab="personal" onclick="cambiarTabPend('personal')" class="flex-1 py-2 rounded-lg text-sm font-semibold transition-colors">Personales <span data-cnt="personal" class="text-xs font-mono opacity-70"></span></button>
+                    <button data-tab="laboral" onclick="cambiarTabPend('laboral')" class="flex-1 py-2 rounded-lg text-sm font-semibold transition-colors">Laborales <span data-cnt="laboral" class="text-xs font-mono opacity-70"></span></button>
+                </div>
+                <div id="pend-secciones" class="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start"></div>
             </div>
 
             <!-- LISTADO DE NOTAS (Inbox / carpetas / búsqueda) -->
@@ -269,7 +270,7 @@
     </main>
 
     <script>
-        const CURRENT_VERSION = 'v3.8';
+        const CURRENT_VERSION = 'v3.9';
         const supabaseUrl = 'https://uzqkdeijzqyruqscyivb.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6cWtkZWlqenF5cnVxc2N5aXZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MjA1NjMsImV4cCI6MjA5MjA5NjU2M30.YbjZy5tz6TNStXl9-OMscv4Ay64A5_xrFf_pZiNBaP4';
         const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
@@ -1066,8 +1067,22 @@
 
         function nuevoId() { return Math.random().toString(36).slice(2, 10); }
         function esPendientes(n) { return typeof n.texto === 'string' && n.texto.startsWith('{"__tipo":"pendientes"'); }
+        const GRUPOS_PEND = [
+            { id: 'personal', nombre: 'Personales', ws: 'PENDIENTES PERSONALES' },
+            { id: 'laboral', nombre: 'Laborales', ws: 'PENDIENTES LABORALES' }
+        ];
+        function seccionesLaboralesIniciales() {
+            return ['Prioritarios', 'Medio prioritarios', 'Bajo prioritarios'].map(nombre => ({ id: nuevoId(), nombre, grupo: 'laboral', items: [] }));
+        }
+        // Cada sección pertenece a "personal" o "laboral". Las secciones existentes quedan en Personales;
+        // la primera vez se crean las secciones laborales (después, si las borrás, no vuelven a aparecer).
+        function normalizarPend(d) {
+            d.secciones.forEach(sec => { sec.grupo = sec.grupo === 'laboral' ? 'laboral' : 'personal'; });
+            if (!d.laboralInit) { d.secciones.push(...seccionesLaboralesIniciales()); d.laboralInit = true; }
+            return d;
+        }
         function parsePend(texto) {
-            try { const d = JSON.parse(texto); if (d && d.__tipo === 'pendientes' && Array.isArray(d.secciones)) return d; } catch (e) {}
+            try { const d = JSON.parse(texto); if (d && d.__tipo === 'pendientes' && Array.isArray(d.secciones)) return normalizarPend(d); } catch (e) {}
             return null;
         }
         function item(texto) { return { id: nuevoId(), texto, hecho: false }; }
@@ -1090,14 +1105,17 @@
                     item('Mejorar app notas y finanzas'),
                     item('Armar bitácora de todo lo logrado en MDL hasta el momento')
                 ]}
-            ]};
+            ].map(sec => ({ ...sec, grupo: 'personal' })).concat(seccionesLaboralesIniciales()), laboralInit: true };
         }
 
         async function asegurarPendientes() {
             let fila = notas.filter(esPendientes).sort((a, b) => new Date(a.created_at) - new Date(b.created_at))[0];
             if (fila) {
                 const data = parsePend(fila.texto);
-                if (data) pendientes = { id: fila.id, data };
+                if (data) {
+                    pendientes = { id: fila.id, data };
+                    if (JSON.stringify(data) !== fila.texto) programarGuardadoPend(); // guardar la migración a Personales/Laborales
+                }
                 // Cambios hechos sin conexión que quedaron sin sincronizar: recuperarlos y enviarlos
                 try {
                     const dirty = JSON.parse(localStorage.getItem('pend_dirty'));
@@ -1187,18 +1205,33 @@
         try { borradores = JSON.parse(localStorage.getItem('pend_borradores')) || {}; } catch (e) {}
         function guardarBorradores() { try { localStorage.setItem('pend_borradores', JSON.stringify(borradores)); } catch (e) {} }
 
-        function renderizarPendientes() {
-            const cont = document.getElementById('pend-secciones');
-            const area = document.getElementById('main-scroll-area');
-            const scrollPrev = area.scrollTop;
-            sortablesPend.forEach(s => s.destroy()); sortablesPend = [];
-            const { total, hechos } = contarPend();
-            document.getElementById('pend-progreso').innerText = `${hechos}/${total} completadas`;
-            document.getElementById('pend-barra').style.width = (total ? Math.round(hechos * 100 / total) : 0) + '%';
-            document.getElementById('pend-ocultar').checked = ocultarHechas;
-            actualizarBadgePend();
+        let tabPend = 'personal';
+        try { if (localStorage.getItem('pend_tab') === 'laboral') tabPend = 'laboral'; } catch (e) {}
 
-            cont.innerHTML = pendientes.data.secciones.map((sec, si) => {
+        function contarGrupo(grupo) {
+            let total = 0, hechos = 0;
+            pendientes.data.secciones.filter(s => s.grupo === grupo).forEach(s => s.items.forEach(i => { total++; if (i.hecho) hechos++; }));
+            return { total, hechos };
+        }
+
+        // Celular: muestra una columna por vez (en pantallas grandes las dos quedan visibles)
+        function aplicarTabPend() {
+            document.querySelectorAll('#pend-tabs [data-tab]').forEach(b => {
+                const activo = b.dataset.tab === tabPend;
+                b.classList.toggle('bg-blue-600', activo); b.classList.toggle('text-white', activo);
+                b.classList.toggle('text-slate-400', !activo);
+            });
+            document.querySelectorAll('#pend-secciones .pend-col').forEach(c => c.classList.toggle('hidden', c.dataset.grupo !== tabPend));
+            document.querySelectorAll('#pend-secciones textarea').forEach(autoResizeTA);
+        }
+        function cambiarTabPend(grupo) {
+            tabPend = grupo;
+            try { localStorage.setItem('pend_tab', grupo); } catch (e) {}
+            aplicarTabPend();
+            document.getElementById('main-scroll-area').scrollTop = 0;
+        }
+
+        function htmlSeccion(sec, si) {
                 const col = COLORES_SECCION[si % COLORES_SECCION.length];
                 const hs = sec.items.filter(i => i.hecho).length;
                 const visibles = sec.items.filter(i => !(ocultarHechas && i.hecho));
@@ -1218,6 +1251,7 @@
                             <span class="pend-handle cursor-grab text-slate-600 hover:text-slate-400 pt-0.5 shrink-0" title="Arrastrar"><svg class="w-4 h-5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24"><path d="M9 5a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm10-14a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0z"></path></svg></span>
                             <button data-act="toggle" class="pend-check" aria-label="Marcar como realizada"><svg class="w-3.5 h-3.5 text-white pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></button>
                             <textarea class="pend-texto" rows="1" data-act="texto" maxlength="2000">${esc(it.texto)}</textarea>
+                            <button data-act="item-move" class="pend-acciones btn-mover text-slate-500 hover:text-blue-400 p-0.5 shrink-0" title="Mover a otra sección o tipo"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg></button>
                             <button data-act="item-del" class="pend-acciones text-slate-600 hover:text-red-400 p-0.5 shrink-0" title="Eliminar"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
                         </div>`).join('')}
                     </div>
@@ -1227,7 +1261,43 @@
                         <button type="submit" data-role="agregar" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg shrink-0 ${borrador.trim() ? '' : 'hidden'}">Agregar</button>
                     </form>
                 </section>`;
+        }
+
+        function renderizarPendientes() {
+            const cont = document.getElementById('pend-secciones');
+            const area = document.getElementById('main-scroll-area');
+            const scrollPrev = area.scrollTop;
+            sortablesPend.forEach(s => s.destroy()); sortablesPend = [];
+            const { total, hechos } = contarPend();
+            document.getElementById('pend-progreso').innerText = `${hechos}/${total} completadas`;
+            document.getElementById('pend-barra').style.width = (total ? Math.round(hechos * 100 / total) : 0) + '%';
+            document.getElementById('pend-ocultar').checked = ocultarHechas;
+            actualizarBadgePend();
+
+            cont.innerHTML = GRUPOS_PEND.map(g => {
+                const secs = pendientes.data.secciones.filter(sec => sec.grupo === g.id);
+                const c = contarGrupo(g.id);
+                const cnt = document.querySelector(`#pend-tabs [data-cnt="${g.id}"]`);
+                if (cnt) cnt.innerText = c.total - c.hechos ? '(' + (c.total - c.hechos) + ')' : '';
+                return `
+                <div class="pend-col lg:!block" data-grupo="${g.id}">
+                    <div class="flex items-center gap-2 mb-3 min-h-[2rem]">
+                        <h3 class="text-base font-bold text-slate-100 uppercase tracking-wide">${g.nombre}</h3>
+                        <span class="text-xs font-mono text-slate-500">${c.hechos}/${c.total}</span>
+                        <div class="ml-auto flex items-center gap-2">
+                            <button data-act="grupo-copy" data-grupo="${g.id}" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg transition-colors" title="Copiar ${g.nombre.toLowerCase()}">📋 Copiar</button>
+                            <button data-act="grupo-ws" data-grupo="${g.id}" class="bg-green-700 hover:bg-green-600 text-white text-xs px-2.5 py-1.5 rounded-lg transition-colors" title="Enviar ${g.nombre.toLowerCase()} por WhatsApp">💬 WhatsApp</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-4">
+                        ${secs.map((sec, i) => htmlSeccion(sec, i)).join('') || '<p class="text-sm text-slate-500 px-1">Sin secciones.</p>'}
+                    </div>
+                    <button data-act="sec-add" data-grupo="${g.id}" class="mt-3 mb-6 text-sm text-slate-400 hover:text-white transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> Nueva sección ${g.id === 'laboral' ? 'laboral' : 'personal'}
+                    </button>
+                </div>`;
             }).join('');
+            aplicarTabPend();
 
             cont.querySelectorAll('textarea').forEach(autoResizeTA);
             cont.querySelectorAll('.pend-items').forEach(lista => {
@@ -1274,13 +1344,48 @@
             if (nuevo) nuevo.focus(); // seguir escribiendo tareas seguidas
         }
 
-        function agregarSeccionPend() {
-            const sec = { id: nuevoId(), nombre: 'Nueva sección', items: [] };
-            pendientes.data.secciones.push(sec);
+        function agregarSeccionPend(grupo) {
+            const sec = { id: nuevoId(), nombre: 'Nueva sección', grupo: grupo === 'laboral' ? 'laboral' : 'personal', items: [] };
+            // va después de la última sección de su mismo tipo
+            const ult = pendientes.data.secciones.map(x => x.grupo).lastIndexOf(sec.grupo);
+            pendientes.data.secciones.splice(ult + 1, 0, sec);
+            tabPend = sec.grupo; try { localStorage.setItem('pend_tab', tabPend); } catch (e) {}
             programarGuardadoPend();
             renderizarPendientes();
             const inp = document.querySelector(`#pend-secciones [data-sec="${sec.id}"] [data-act="sec-nombre"]`);
             if (inp) { inp.scrollIntoView({ block: 'center' }); inp.focus(); inp.select(); }
+        }
+
+        // Mover una tarea a otra sección (también entre Personales y Laborales)
+        let itemAMover = null;
+        function abrirMenuMover(boton, itemId) {
+            itemAMover = itemId;
+            const r = buscarItemPend({ dataset: { item: itemId } });
+            if (!r) return;
+            const menu = document.getElementById('menu-mover');
+            menu.innerHTML = '<p class="px-3 pt-1 pb-2 text-[11px] font-semibold text-slate-500 uppercase">Mover a…</p>' +
+                GRUPOS_PEND.map(g => {
+                    const secs = pendientes.data.secciones.filter(sec => sec.grupo === g.id);
+                    if (!secs.length) return '';
+                    return `<p class="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider ${g.id === 'laboral' ? 'text-sky-300' : 'text-blue-300'}">${g.nombre}</p>` +
+                        secs.map(sec => sec.id === r.sec.id
+                            ? `<div class="px-4 py-2 text-sm text-slate-600">${esc(sec.nombre)} (actual)</div>`
+                            : `<button onclick="moverItemPend('${sec.id}')" class="w-full text-left px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">${esc(sec.nombre)}</button>`).join('');
+                }).join('');
+            posicionarMenu(menu, boton);
+        }
+        function cerrarMenuMover() { document.getElementById('menu-mover').classList.add('hidden'); }
+        function moverItemPend(destId) {
+            cerrarMenuMover();
+            const r = itemAMover && buscarItemPend({ dataset: { item: itemAMover } });
+            const dest = pendientes.data.secciones.find(sec => sec.id === destId);
+            if (!r || !dest || dest === r.sec) return;
+            r.sec.items = r.sec.items.filter(i => i !== r.it);
+            dest.items.push(r.it);
+            programarGuardadoPend();
+            renderizarPendientes();
+            const g = GRUPOS_PEND.find(x => x.id === dest.grupo);
+            mostrarToast('Movida a ' + g.nombre + ' › ' + (dest.nombre || 'sección'));
         }
 
         function limpiarCompletadas() {
@@ -1304,6 +1409,14 @@
                 } else if (act === 'item-del') {
                     const r = buscarItemPend(btn.closest('[data-item]'));
                     if (r) { r.sec.items = r.sec.items.filter(i => i !== r.it); programarGuardadoPend(); renderizarPendientes(); }
+                } else if (act === 'item-move') {
+                    abrirMenuMover(btn, btn.closest('[data-item]').dataset.item);
+                } else if (act === 'sec-add') {
+                    agregarSeccionPend(btn.dataset.grupo);
+                } else if (act === 'grupo-copy') {
+                    copiarTexto(textoGrupoWs(btn.dataset.grupo));
+                } else if (act === 'grupo-ws') {
+                    enviarWhatsApp(textoGrupoWs(btn.dataset.grupo));
                 } else if (act === 'sec-share') {
                     const sec = pendientes.data.secciones.find(s => s.id === btn.closest('[data-sec]').dataset.sec);
                     if (sec) abrirMenuCompartir(btn, seccionAWs(sec));
@@ -1409,10 +1522,11 @@
             const items = sec.items.filter(i => i.texto.trim() && !(ocultarHechas && i.hecho));
             return '*' + (sec.nombre.trim() || 'Sección') + '*\n' + (items.length ? items.map(itemAWs).join('\n') : '_Sin tareas_');
         }
-        function textoPendientesWs() {
+        function textoGrupoWs(grupo) {
             if (!pendientes) return '';
-            const secs = pendientes.data.secciones.filter(s => s.items.some(i => i.texto.trim() && !(ocultarHechas && i.hecho)));
-            return '*PENDIENTES*\n\n' + secs.map(seccionAWs).join('\n\n');
+            const g = GRUPOS_PEND.find(x => x.id === grupo);
+            const secs = pendientes.data.secciones.filter(sec => sec.grupo === grupo && sec.items.some(i => i.texto.trim() && !(ocultarHechas && i.hecho)));
+            return '*' + g.ws + '*\n\n' + (secs.length ? secs.map(seccionAWs).join('\n\n') : '_Sin tareas_');
         }
 
         let timerToast = null;
@@ -1442,7 +1556,10 @@
         let textoCompartir = '';
         function abrirMenuCompartir(boton, texto) {
             textoCompartir = texto;
-            const menu = document.getElementById('menu-compartir');
+            posicionarMenu(document.getElementById('menu-compartir'), boton);
+        }
+        function posicionarMenu(menu, boton) {
+            cerrarMenuCompartir(); cerrarMenuMover();
             menu.classList.remove('hidden');
             const r = boton.getBoundingClientRect();
             const alto = menu.offsetHeight, ancho = menu.offsetWidth;
@@ -1464,8 +1581,9 @@
         }
         document.addEventListener('click', (e) => {
             if (!e.target.closest('#menu-compartir') && !e.target.closest('.btn-compartir')) cerrarMenuCompartir();
+            if (!e.target.closest('#menu-mover') && !e.target.closest('.btn-mover')) cerrarMenuMover();
         });
-        document.getElementById('main-scroll-area').addEventListener('scroll', cerrarMenuCompartir);
+        document.getElementById('main-scroll-area').addEventListener('scroll', () => { cerrarMenuCompartir(); cerrarMenuMover(); });
 
         ['email', 'password'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') login(); }));
 
