@@ -1,4 +1,4 @@
-const CACHE_NAME = 'priel-notas-v3.9';
+const CACHE_NAME = 'priel-notas-v3.10';
 const urlsToCache = ['/', '/manifest.json', '/tailwind.css', '/icon-192x192.png', '/icon-512x512.png'];
 
 // Librerías externas que se cachean para que la app abra sin conexión
@@ -27,6 +27,9 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return; // nunca interceptar escrituras
 
   const url = new URL(req.url);
+
+  // Página del resumen de WhatsApp (/h/<token>): siempre directo a la red, sin caché
+  if (url.origin === self.location.origin && (url.pathname.startsWith('/h/') || url.pathname === '/hecho.html')) return;
 
   // version.json: siempre desde la red (nunca cacheado), es lo que dispara la actualización automática
   if (url.origin === self.location.origin && url.pathname.endsWith('version.json')) {

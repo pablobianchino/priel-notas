@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/h/:token", "destination": "/hecho.html" }
+  ]
+}
