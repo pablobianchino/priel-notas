@@ -57,25 +57,48 @@ export function marcarItem(data, id, hecho) {
 }
 
 // ---------- Mensaje ----------
-// Devuelve null si no hay nada pendiente (no se manda nada).
-export function armarMensaje(data, fecha, link) {
-  const n = contarPendientes(data);
+// CallMeBot corta los mensajes de más de ~725 caracteres (comprobado el 11/12/2026).
+// El link va arriba y la lista se recorta antes de ese límite, con margen.
+export const LARGO_MAXIMO = 650;
+
+// Solo entran al mensaje las secciones Prioritarios y Medio prioritarios (no Bajo ni las personalizadas).
+export function esPrioritariaOMedia(nombre) {
+  const n = String(nombre || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return /^prioritari/.test(n) || /^medi/.test(n);
+}
+
+export const TITULOS_GRUPO = { personal: '👤 *Pendientes personales', laboral: '💼 *Pendientes laborales' };
+
+// Un mensaje por grupo ('personal' | 'laboral').
+// Devuelve null si el grupo no tiene tareas prioritarias o medias sin hacer (no se manda nada).
+export function armarMensaje(data, fecha, link, grupo) {
+  const secs = data.secciones.filter(s => s.grupo === grupo && esPrioritariaOMedia(s.nombre));
+  const n = secs.reduce((t, s) => t + s.items.filter(i => !i.hecho).length, 0);
   if (!n) return null;
-  const L = [`📋 *Pendientes – ${fecha.texto}*`, `Tenés ${n} tarea${n === 1 ? '' : 's'} sin hacer.`, ''];
-  GRUPOS.forEach(([g, titulo]) => {
-    const secs = data.secciones.filter(s => s.grupo === g && s.items.some(i => !i.hecho));
-    if (!secs.length) return;
-    L.push(titulo);
-    secs.forEach(s => {
-      L.push(`*${String(s.nombre || '').trim() || 'Sin nombre'}*`);
-      s.items.filter(i => !i.hecho).forEach(i => {
-        L.push('• ' + String(i.texto || '').trim().split('\n').join('\n   '));
-      });
+  const total = data.secciones.filter(s => s.grupo === grupo).reduce((t, s) => t + s.items.filter(i => !i.hecho).length, 0);
+  const resto = total - n;
+  const cabecera = [
+    `${TITULOS_GRUPO[grupo]} – ${fecha.texto}*`,
+    `Prioritarias y medias: ${n}` + (resto ? ` · Otras: ${resto}` : ''),
+    '✅ Ver todas y marcar hechas: ' + link
+  ].join('\n');
+
+  // Cuerpo: el título de cada sección se agrega recién cuando entra su primera tarea
+  const cuerpo = [];
+  let largo = cabecera.length, omitidas = 0;
+  const reserva = 45; // lugar para la línea "…y N tareas más"
+  secs.forEach(s => {
+    let puesta = false;
+    s.items.filter(i => !i.hecho).forEach(i => {
+      const lineas = puesta ? [] : ['', `*${String(s.nombre || '').trim()}*`];
+      lineas.push('• ' + String(i.texto || '').trim().split('\n').join('\n   '));
+      const extra = lineas.reduce((t, l) => t + l.length + 1, 0);
+      if (omitidas || largo + extra > LARGO_MAXIMO - reserva) { omitidas++; return; }
+      cuerpo.push(...lineas); largo += extra; puesta = true;
     });
-    L.push('');
   });
-  L.push('✅ Marcar hechas: ' + link);
-  return L.join('\n');
+  if (omitidas) cuerpo.push('', `_…y ${omitidas} tarea${omitidas === 1 ? '' : 's'} más en el link._`);
+  return cabecera + '\n' + cuerpo.join('\n');
 }
 
 // ---------- Token del link (firmado, sin tabla) ----------

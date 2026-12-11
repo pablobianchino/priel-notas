@@ -1,6 +1,7 @@
 // Función de Supabase: resumen diario de Pendientes por WhatsApp (CallMeBot) + API de la página /h/<token>.
 //
-//   POST ?accion=enviar   (header x-cron-secret)  -> arma y manda el resumen (lo llama pg_cron lun–sáb 8:30)
+//   POST ?accion=enviar&grupo=personal|laboral  (header x-cron-secret)
+//        -> manda el resumen de ese grupo (pg_cron lun–sáb: personal 8:00, laboral 8:30)
 //   GET  ?t=<token>                               -> lista de tareas para la página
 //   POST { t, id, hecho }                         -> marca/desmarca una tarea y devuelve la lista
 //
@@ -39,7 +40,8 @@ async function cargarFila() {
   return pend ? { id: data[0].id, pend } : null;
 }
 
-async function enviar(forzar: boolean) {
+async function enviar(forzar: boolean, grupo: string) {
+  if (grupo !== 'personal' && grupo !== 'laboral') return { enviado: false, motivo: 'grupo inválido' };
   const hoy = fechaArgentina();
   if (hoy.diaSemana === 0 && !forzar) return { enviado: false, motivo: 'domingo' };
   const fila = await cargarFila();
@@ -47,8 +49,8 @@ async function enviar(forzar: boolean) {
 
   const token = await crearToken(env('LINK_SECRET'), hoy.numeroDia);
   const link = env('APP_URL').replace(/\/+$/, '') + '/h/' + token;
-  const texto = armarMensaje(fila.pend, hoy, link);
-  if (!texto) return { enviado: false, motivo: 'sin pendientes' };
+  const texto = armarMensaje(fila.pend, hoy, link, grupo);
+  if (!texto) return { enviado: false, motivo: 'sin prioritarias ni medias' };
 
   const url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(env('CALLMEBOT_PHONE')) +
     '&text=' + encodeURIComponent(texto) + '&apikey=' + encodeURIComponent(env('CALLMEBOT_APIKEY'));
@@ -67,7 +69,7 @@ Deno.serve(async (req) => {
     // 1) Envío diario (pg_cron)
     if (url.searchParams.get('accion') === 'enviar') {
       if (!env('CRON_SECRET') || req.headers.get('x-cron-secret') !== env('CRON_SECRET')) return json({ error: 'no autorizado' }, 401);
-      return json(await enviar(url.searchParams.get('forzar') === '1'));
+      return json(await enviar(url.searchParams.get('forzar') === '1', url.searchParams.get('grupo') ?? ''));
     }
 
     // 2) Página de la lista

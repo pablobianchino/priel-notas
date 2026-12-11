@@ -4,7 +4,7 @@ Piezas:
 - `functions/pendientes-whatsapp/` → función de Supabase. Manda el resumen y es la API de la página de la lista.
 - `../hecho.html` + `../vercel.json` → página `/h/<token>` en la app (Vercel).
 - `../sw.js` → el service worker no cachea `/h/…`.
-- pg_cron → llama a la función de lunes a sábado a las 8:30 (11:30 UTC).
+- pg_cron → de lunes a sábado: Personales a las 8:00 y Laborales a las 8:30 (solo Prioritarios y Medio prioritarios; el resto en el link).
 
 Probar en local (no manda nada ni toca la base):
 ```
@@ -24,22 +24,35 @@ npx supabase secrets set --project-ref uzqkdeijzqyruqscyivb \
 
 ## 2. Desplegar la función
 ```
-npx supabase functions deploy pendientes-whatsapp --project-ref uzqkdeijzqyruqscyivb --no-verify-jwt
+npx supabase functions deploy pendientes-whatsapp --remote=uzqkdeijzqyruqscyivb --no-verify-jwt --use-api --yes
 ```
 Probar el envío a mano:
-`curl -X POST -H "x-cron-secret: <CRON_SECRET>" "https://uzqkdeijzqyruqscyivb.supabase.co/functions/v1/pendientes-whatsapp?accion=enviar&forzar=1"`
+`curl -X POST -H "x-cron-secret: <CRON_SECRET>" "https://uzqkdeijzqyruqscyivb.supabase.co/functions/v1/pendientes-whatsapp?accion=enviar&grupo=personal&forzar=1"`
 
 ## 3. Programar (SQL Editor de Supabase)
 ```sql
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
+-- Dos mensajes separados para que CallMeBot no los junte (y no pasen de ~725 caracteres)
 select cron.schedule(
-  'resumen-pendientes-whatsapp',
-  '30 11 * * 1-6',            -- lun a sáb 11:30 UTC = 8:30 Argentina
+  'resumen-pendientes-personal',
+  '0 11 * * 1-6',            -- lun a sáb 8:00 Argentina
   $$
   select net.http_post(
-    url := 'https://uzqkdeijzqyruqscyivb.supabase.co/functions/v1/pendientes-whatsapp?accion=enviar',
+    url := 'https://uzqkdeijzqyruqscyivb.supabase.co/functions/v1/pendientes-whatsapp?accion=enviar&grupo=personal',
+    headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', '<CRON_SECRET>'),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000
+  );
+  $$
+);
+select cron.schedule(
+  'resumen-pendientes-laboral',
+  '30 11 * * 1-6',            -- lun a sáb 8:30 Argentina
+  $$
+  select net.http_post(
+    url := 'https://uzqkdeijzqyruqscyivb.supabase.co/functions/v1/pendientes-whatsapp?accion=enviar&grupo=laboral',
     headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', '<CRON_SECRET>'),
     body := '{}'::jsonb,
     timeout_milliseconds := 30000
@@ -47,7 +60,7 @@ select cron.schedule(
   $$
 );
 -- Ver ejecuciones: select * from cron.job_run_details order by start_time desc limit 10;
--- Quitarlo:        select cron.unschedule('resumen-pendientes-whatsapp');
+-- Quitarlos:       select cron.unschedule('resumen-pendientes-personal'); select cron.unschedule('resumen-pendientes-laboral');
 ```
 
 ## 4. Subir la app
