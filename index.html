@@ -51,6 +51,27 @@
         .folder-ghost { opacity: 0.4; background-color: #1e293b; border: 1px dashed #64748b; }
         .nota-ghost { opacity: 0.5; background-color: #1e293b; border: 1px dashed #3b82f6; }
 
+        /* Notas vinculadas a tareas */
+        .vinc-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 4px 4px; }
+        .vinc-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 28px; padding: 3px 9px; border-width: 1px; border-radius: 8px; font-size: 12px; font-weight: 500; line-height: 1.2; text-align: left; }
+        .vinc-chip:hover { filter: brightness(1.25); }
+        .vinc-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
+        .vinc-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .vinc-chip.rota { border-style: dashed; }
+        .pend-item.hecho .vinc-chips { opacity: .55; }
+        .vinc-fila { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; text-align: left; }
+        .vinc-fila:hover { background: #1e293b; }
+        .vinc-fila .pend-check { margin-top: 0; }
+        .vinc-fila .pend-check svg { display: none; }
+        .vinc-fila[aria-pressed="true"] .pend-check { background: #3b82f6; border-color: #3b82f6; }
+        .vinc-fila[aria-pressed="true"] .pend-check svg { display: block; }
+        .vinc-lista { overflow-y: auto; flex: 1; min-height: 0; }
+        #vinc-caja { height: min(560px, 85dvh); }
+        #edit-vinculos-lista { max-height: 150px; overflow-y: auto; }
+        .vinc-fila.vinc-tarea { padding: 6px 20px; }
+        .vinc-tarea[aria-pressed="true"] .vinc-txt { text-decoration: line-through; color: #64748b; }
+        @media (max-width: 639px) { #modal-vincular { align-items: flex-end; padding: 0; } #vinc-caja { border-radius: 16px 16px 0 0; } }
+
         .pend-items { min-height: 10px; }
         .pend-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #475569; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; margin-top: 2px; }
         .pend-check:hover { border-color: #3b82f6; }
@@ -167,10 +188,32 @@
                 <input type="text" id="titulo-editar" placeholder="Título de la nota..." class="bg-transparent text-xl font-bold text-slate-100 outline-none w-full border-b border-slate-700/50 pb-2 focus:border-blue-500 transition-colors">
             </div>
             <div class="p-5 bg-[#1a1d24]"><div id="edit-editor-container" class="text-slate-200"></div></div>
+            <div id="edit-vinculos" class="hidden border-t border-slate-700 py-2">
+                <p id="edit-vinculos-titulo" class="px-5 pb-1 text-xs font-semibold text-slate-400"></p>
+                <div id="edit-vinculos-lista"></div>
+            </div>
             <div class="p-4 border-t border-slate-700 flex justify-end items-center gap-4 bg-[#15181e]">
                 <button onclick="compartirEdicion(event)" class="btn-compartir mr-auto px-3 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">📤 Compartir</button>
                 <button onclick="intentarCerrarModalEdicion()" class="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">Cancelar</button>
                 <button id="btn-guardar-edicion" onclick="guardarEdicion()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors shadow-md">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VINCULAR NOTAS A UNA TAREA -->
+    <div id="modal-vincular" onclick="if (event.target === this) cerrarVincular()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div id="vinc-caja" role="dialog" aria-modal="true" aria-label="Vincular notas" class="bg-[#1a1d24] rounded-xl border border-slate-700 shadow-2xl w-full max-w-sm flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-slate-700 bg-[#15181e] flex flex-col gap-3">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-200">Vincular notas</h3>
+                    <p id="vinc-tarea" class="text-xs text-slate-400 truncate"></p>
+                </div>
+                <input type="search" id="vinc-buscar" oninput="renderizarVincular()" placeholder="Buscar por título, texto o carpeta" class="bg-[#0f1115] border border-slate-700 text-slate-200 p-3 rounded-lg outline-none focus:border-blue-500 w-full text-sm">
+            </div>
+            <div id="vinc-lista" class="vinc-lista"></div>
+            <div class="p-4 border-t border-slate-700 bg-[#15181e] flex items-center justify-between gap-3">
+                <span id="vinc-cuenta" class="text-xs text-slate-400"></span>
+                <button onclick="cerrarVincular()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors">Listo</button>
             </div>
         </div>
     </div>
@@ -207,7 +250,7 @@
             <!-- Renderizado dinámico -->
         </nav>
         
-        <div id="app-version-badge" class="px-4 pb-2 text-[10px] text-center font-mono text-slate-500">v3.10</div>
+        <div id="app-version-badge" class="px-4 pb-2 text-[10px] text-center font-mono text-slate-500">v3.11</div>
         <div class="p-4 border-t border-slate-800">
             <button onclick="logout()" class="w-full text-slate-400 hover:text-slate-200 text-sm font-medium flex items-center gap-2 px-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg> Cerrar Sesión
@@ -216,7 +259,7 @@
     </aside>
 
     <!-- ÁREA PRINCIPAL -->
-    <main id="main-app" class="flex-1 flex flex-col bg-[#0f1115] relative hidden">
+    <main id="main-app" class="flex-1 min-w-0 flex flex-col bg-[#0f1115] relative hidden">
         <header class="p-4 border-b border-slate-800 bg-[#1a1d24] flex items-center gap-4 shrink-0">
             <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
@@ -270,7 +313,7 @@
     </main>
 
     <script>
-        const CURRENT_VERSION = 'v3.10';
+        const CURRENT_VERSION = 'v3.11';
         const supabaseUrl = 'https://uzqkdeijzqyruqscyivb.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6cWtkZWlqenF5cnVxc2N5aXZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MjA1NjMsImV4cCI6MjA5MjA5NjU2M30.YbjZy5tz6TNStXl9-OMscv4Ay64A5_xrFf_pZiNBaP4';
         const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
@@ -797,11 +840,12 @@
                             ${badge}
                         </div>
 
-                        <div class="flex-1 cursor-pointer font-semibold text-slate-200 truncate pr-2 flex items-center" onclick="abrirModalEdicion('${nota.id}')">
+                        <div class="flex-1 min-w-0 cursor-pointer font-semibold text-slate-200 truncate pr-2 flex items-center" onclick="abrirModalEdicion('${nota.id}')">
                             <span class="truncate max-w-[200px] md:max-w-xs">${esc(nota.titulo) || 'Sin título'}</span>
                             <span class="text-slate-500 font-normal ml-3 text-xs truncate hidden md:inline-block">- ${esc(plainTextSnippet)}</span>
                         </div>
 
+                        ${(k => k ? `<span class="text-xs text-slate-400 flex items-center gap-1 shrink-0" title="${k} tarea${k === 1 ? '' : 's'} sin hacer">${ICONO_VINC}${k}</span>` : '')(tareasDeNota(nota.id).filter(x => !x.it.hecho).length)}
                         <div class="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity shrink-0 bg-[#15181e]/80 sm:bg-transparent rounded px-1">
                             <button onclick="toggleNotaContenido('${nota.id}')" class="p-1.5 text-slate-400 hover:text-white rounded transition-colors" title="Expandir/Colapsar">
                                 <svg id="chevron-${nota.id}" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -887,7 +931,9 @@
         }
         async function eliminarNota(id, event) {
             event.stopPropagation();
-            if(!confirm("¿Seguro que querés eliminar esta nota?")) return;
+            const vinc = tareasDeNota(id);
+            if(!confirm("¿Seguro que querés eliminar esta nota?" + (vinc.length ? `\n\nEstá vinculada a ${vinc.length} tarea${vinc.length === 1 ? '' : 's'}. Las tareas no se borran, solo pierden el vínculo.` : ''))) return;
+            vinc.forEach(({ it }) => alternarVinculo(it, id));
             notas = notas.filter(n => n.id !== id);
             renderizarSidebar(); renderizarNotas();
             await supabaseClient.from('notas').delete().eq('id', id);
@@ -964,6 +1010,7 @@
             clearInterval(timerAutoGuardado);
             timerAutoGuardado = setInterval(ejecutarAutoGuardadoSilencioso, 60000);
 
+            renderizarVinculosNota();
             document.getElementById('modal-edicion').classList.remove('hidden');
         }
 
@@ -1231,6 +1278,100 @@
             document.getElementById('main-scroll-area').scrollTop = 0;
         }
 
+        // ---------- Notas vinculadas a tareas ----------
+        // Cada tarea guarda solo los ids: item.notas = ['id', …]. El título y el color se leen de la nota, siempre al día.
+        const ICONO_VINC = '<svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>';
+        const ICONO_TILDE = '<svg class="w-3.5 h-3.5 text-white pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>';
+        const COLOR_SIN_CARPETA = 'bg-slate-700 text-slate-300 border-slate-600';
+        let itemVinculando = null;
+
+        function carpetaDeNota(n) { return (n.etiquetas && n.etiquetas[0]) || ''; }
+        function colorDeNota(n) { const e = etiquetasBD.find(x => x.nombre === carpetaDeNota(n)); return e ? e.color : COLOR_SIN_CARPETA; }
+        function htmlChips(it) {
+            if (!it.notas || !it.notas.length) return '';
+            return '<div class="vinc-chips">' + it.notas.map(id => {
+                const n = notas.find(x => x.id === id);
+                return n
+                    ? `<button data-act="nota-abrir" data-nota="${esc(id)}" class="vinc-chip ${colorDeNota(n)}" title="Abrir nota: ${esc(n.titulo)}">${ICONO_VINC}<span>${esc(n.titulo) || 'Sin título'}</span></button>`
+                    : `<button data-act="nota-quitar" data-nota="${esc(id)}" class="vinc-chip rota ${COLOR_SIN_CARPETA}" title="La nota ya no existe. Tocar para quitar el vínculo"><span>Nota eliminada · quitar</span></button>`;
+            }).join('') + '</div>';
+        }
+        function tareasDeNota(id) {
+            if (!pendientes) return [];
+            return pendientes.data.secciones.flatMap(sec => sec.items.filter(it => (it.notas || []).includes(id)).map(it => ({ sec, it })));
+        }
+        function alternarVinculo(it, notaId) {
+            const v = it.notas || [];
+            it.notas = v.includes(notaId) ? v.filter(x => x !== notaId) : v.concat(notaId);
+            if (!it.notas.length) delete it.notas;
+            programarGuardadoPend(); renderizarPendientes();
+        }
+
+        function abrirVincular(itemId) {
+            const r = buscarItemPend({ dataset: { item: itemId } });
+            if (!r) return;
+            itemVinculando = itemId;
+            document.getElementById('vinc-tarea').innerText = 'Tarea: ' + r.it.texto.split('\n')[0];
+            document.getElementById('vinc-buscar').value = '';
+            // Las ya vinculadas arriba; el orden queda fijo mientras la ventana está abierta para que las filas no salten
+            const v = r.it.notas || [];
+            ordenVincular = notas.filter(n => !esPendientes(n)).sort((a, b) =>
+                v.includes(b.id) - v.includes(a.id) || new Date(b.created_at) - new Date(a.created_at)).map(n => n.id);
+            renderizarVincular();
+            document.getElementById('vinc-lista').scrollTop = 0;
+            document.getElementById('modal-vincular').classList.remove('hidden');
+            if (window.innerWidth >= 768) document.getElementById('vinc-buscar').focus(); // en el celular no abrir el teclado de entrada
+        }
+        let ordenVincular = [];
+        function cerrarVincular() { document.getElementById('modal-vincular').classList.add('hidden'); itemVinculando = null; }
+        function sinTildes(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+        function textoPlanoNota(n) { return new DOMParser().parseFromString((n.texto || '').replace(/<\/(p|li)>/g, ' $&'), 'text/html').body.textContent.replace(/\s+/g, ' ').trim(); }
+        function renderizarVincular() {
+            const r = itemVinculando && buscarItemPend({ dataset: { item: itemVinculando } });
+            if (!r) { cerrarVincular(); return; }
+            const v = r.it.notas || [];
+            const term = sinTildes(document.getElementById('vinc-buscar').value.trim());
+            const lista = ordenVincular.map(id => notas.find(n => n.id === id)).filter(Boolean)
+                .map(n => ({ n, plano: textoPlanoNota(n) }))
+                .filter(({ n, plano }) => !term || sinTildes([n.titulo, carpetaDeNota(n), plano].join(' ')).includes(term));
+            document.getElementById('vinc-lista').innerHTML = lista.map(({ n, plano }) => `
+                <button class="vinc-fila" aria-pressed="${v.includes(n.id)}" data-nota="${esc(n.id)}" onclick="tocarVincular(this.dataset.nota)">
+                    <span class="pend-check">${ICONO_TILDE}</span>
+                    <span class="flex-1 min-w-0">
+                        <span class="block text-sm font-medium text-slate-200 truncate">${esc(n.titulo) || 'Sin título'}</span>
+                        <span class="block text-xs text-slate-400 truncate">${esc(plano.slice(0, 90))}</span>
+                    </span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded border shrink-0 ${colorDeNota(n)}">${esc(carpetaDeNota(n) || 'Inbox')}</span>
+                </button>`).join('') || '<p class="p-4 text-sm text-slate-400">Ninguna nota coincide con la búsqueda.</p>';
+            document.getElementById('vinc-cuenta').innerText = v.length === 1 ? '1 nota vinculada' : v.length ? v.length + ' notas vinculadas' : 'Sin notas vinculadas';
+        }
+        function tocarVincular(notaId) {
+            const r = buscarItemPend({ dataset: { item: itemVinculando } });
+            if (r) { alternarVinculo(r.it, notaId); renderizarVincular(); }
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && itemVinculando) cerrarVincular(); });
+
+        // Dentro de la nota: las tareas que la usan, con su tilde
+        function renderizarVinculosNota() {
+            const ts = idNotaEditando ? tareasDeNota(idNotaEditando) : [];
+            document.getElementById('edit-vinculos').classList.toggle('hidden', !ts.length);
+            document.getElementById('edit-vinculos-titulo').innerText = 'Tareas vinculadas (' + ts.length + ')';
+            document.getElementById('edit-vinculos-lista').innerHTML = ts.map(({ sec, it }) => `
+                <button class="vinc-fila vinc-tarea" aria-pressed="${!!it.hecho}" data-item="${esc(it.id)}" onclick="tildarDesdeNota(this)">
+                    <span class="pend-check">${ICONO_TILDE}</span>
+                    <span class="flex-1 min-w-0">
+                        <span class="vinc-txt block text-sm text-slate-200 truncate">${esc(it.texto.split('\n')[0])}</span>
+                        <span class="block text-xs text-slate-400 truncate">${sec.grupo === 'laboral' ? 'Laborales' : 'Personales'} › ${esc(sec.nombre)}</span>
+                    </span>
+                </button>`).join('');
+        }
+        function tildarDesdeNota(fila) {
+            const r = buscarItemPend(fila);
+            if (!r) return;
+            r.it.hecho = !r.it.hecho;
+            programarGuardadoPend(); renderizarPendientes(); renderizarVinculosNota();
+        }
+
         function htmlSeccion(sec, si) {
                 const col = COLORES_SECCION[si % COLORES_SECCION.length];
                 const hs = sec.items.filter(i => i.hecho).length;
@@ -1250,7 +1391,8 @@
                         <div class="pend-item group flex items-start gap-2 py-0.5 rounded ${it.hecho ? 'hecho' : ''}" data-item="${it.id}">
                             <span class="pend-handle cursor-grab text-slate-600 hover:text-slate-400 pt-0.5 shrink-0" title="Arrastrar"><svg class="w-4 h-5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24"><path d="M9 5a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm10-14a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0zm0 7a2 2 0 11-4 0 2 2 0 014 0z"></path></svg></span>
                             <button data-act="toggle" class="pend-check" aria-label="Marcar como realizada"><svg class="w-3.5 h-3.5 text-white pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></button>
-                            <textarea class="pend-texto" rows="1" data-act="texto" maxlength="2000">${esc(it.texto)}</textarea>
+                            <div class="flex-1 min-w-0"><textarea class="pend-texto" rows="1" data-act="texto" maxlength="2000">${esc(it.texto)}</textarea>${htmlChips(it)}</div>
+                            <button data-act="item-vincular" class="pend-acciones text-slate-500 hover:text-blue-400 p-0.5 shrink-0" title="Vincular notas" aria-label="Vincular notas"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg></button>
                             <button data-act="item-move" class="pend-acciones btn-mover text-slate-500 hover:text-blue-400 p-0.5 shrink-0" title="Mover a otra sección o tipo"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg></button>
                             <button data-act="item-del" class="pend-acciones text-slate-600 hover:text-red-400 p-0.5 shrink-0" title="Eliminar"><svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
                         </div>`).join('')}
@@ -1409,6 +1551,13 @@
                 } else if (act === 'item-del') {
                     const r = buscarItemPend(btn.closest('[data-item]'));
                     if (r) { r.sec.items = r.sec.items.filter(i => i !== r.it); programarGuardadoPend(); renderizarPendientes(); }
+                } else if (act === 'item-vincular') {
+                    abrirVincular(btn.closest('[data-item]').dataset.item);
+                } else if (act === 'nota-abrir') {
+                    abrirModalEdicion(btn.dataset.nota);
+                } else if (act === 'nota-quitar') {
+                    const r = buscarItemPend(btn.closest('[data-item]'));
+                    if (r) alternarVinculo(r.it, btn.dataset.nota);
                 } else if (act === 'item-move') {
                     abrirMenuMover(btn, btn.closest('[data-item]').dataset.item);
                 } else if (act === 'sec-add') {
